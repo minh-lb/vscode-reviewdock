@@ -34,3 +34,20 @@ describe('Rust diff engine', () => {
     ).toBeNull();
   });
 });
+
+it('serializes a line-dense expanded diff without losing its context or anchor', () => {
+  const unchanged = '\n'.repeat(49_999);
+  const result = runDiff<import('../../src/domain/diff').ParsedDiff>('expand', {
+    file: {
+      path: 'lines.txt',
+      change: 'modified',
+      patch: '@@ -50000 +50000 @@\n-before\n+after\n',
+    },
+    oldContent: unchanged + 'before\n',
+    newContent: unchanged + 'after\n',
+  });
+  expect(result.status).toBe('available');
+  expect(result.rows).toHaveLength(50_002);
+  expect(result.rows[0]).toMatchObject({ source: 'full-file', oldLine: 1, newLine: 1 });
+  expect(result.rows.at(-1)).toMatchObject({ newLine: 50_000, text: 'after' });
+});

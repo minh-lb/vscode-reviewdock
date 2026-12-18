@@ -238,11 +238,20 @@ fn expand<'a>(rows: Vec<Row<'a>>, contents: [&'a str; 2]) -> Option<Vec<Row<'a>>
     Some(out)
 }
 
-fn parsed(file: File, contents: Option<[Option<&str>; 2]>) -> Value {
-    let mut out = json!({"path":file.path,"change":file.change,"rows":[]});
-    if let Some(previous) = file.previous_path {
-        out["previousPath"] = json!(previous);
-    }
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Parsed<'a> {
+    path: &'a str,
+    change: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    previous_path: Option<&'a str>,
+    status: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reason: Option<&'static str>,
+    rows: &'a [Row<'a>],
+}
+
+fn parsed(file: File, contents: Option<[Option<&str>; 2]>) -> serde_json::Result<String> {
     let patch = file.patch.as_deref().unwrap_or_default();
     let binary = patch
         .split(['\n', '\r', '\u{2028}', '\u{2029}'])
@@ -258,36 +267,36 @@ fn parsed(file: File, contents: Option<[Option<&str>; 2]>) -> Value {
     } else {
         None
     };
+    let encode = |status, reason, rows: &[Row<'_>]| {
+        serde_json::to_string(&Parsed {
+            path: &file.path,
+            change: &file.change,
+            previous_path: file.previous_path.as_deref(),
+            status,
+            reason,
+            rows,
+        })
+    };
     if let Some(reason) = unavailable {
-        out["status"] = json!("unavailable");
-        out["reason"] = json!(reason);
-        return out;
+        return encode("unavailable", Some(reason), &[]);
     }
     let normal = normalize(patch);
-    let result = parse(&normal).and_then(|rows| {
-        let Some([old, new]) = contents else {
-            return Ok(json!(rows));
-        };
+    let rows = match parse(&normal) {
+        Ok(rows) => rows,
+        Err(reason) => return encode("invalid", Some(reason), &[]),
+    };
+    if let Some([old, new]) = contents {
         let old = old.or_else(|| (file.change == "added").then_some(""));
         let new = new.or_else(|| (file.change == "removed").then_some(""));
-        match (old, new) {
-            (Some(old), Some(new)) => expand(rows, [&normalize(old), &normalize(new)])
-                .map(|r| json!(r))
-                .ok_or(MISMATCH),
-            _ => Ok(json!(rows)),
-        }
-    });
-    match result {
-        Ok(rows) => {
-            out["status"] = json!("available");
-            out["rows"] = rows;
-        }
-        Err(reason) => {
-            out["status"] = json!("invalid");
-            out["reason"] = json!(reason);
+        if let (Some(old), Some(new)) = (old, new) {
+            let normalized = [normalize(old), normalize(new)];
+            return match expand(rows, [&normalized[0], &normalized[1]]) {
+                Some(rows) => encode("available", None, &rows),
+                None => encode("invalid", Some(MISMATCH), &[]),
+            };
         }
     }
-    out
+    encode("available", None, &rows)
 }
 
 fn anchor(data: &Value, github: bool) -> Option<Value> {
@@ -332,17 +341,17 @@ fn anchor(data: &Value, github: bool) -> Option<Value> {
 pub fn run_diff_json(operation: &str, input_json: &str) -> Result<String, String> {
     let value: Value = serde_json::from_str(input_json).map_err(|error| error.to_string())?;
     let decode = |file| serde_json::from_value(file).map_err(|error| error.to_string());
-    let result = match operation {
+    match operation {
         "parse" => parsed(decode(value)?, None),
         "expand" => parsed(
             decode(value["file"].clone())?,
             Some([value["oldContent"].as_str(), value["newContent"].as_str()]),
         ),
-        "github" => anchor(&value, true).unwrap_or(Value::Null),
-        "gitlab" => anchor(&value, false).unwrap_or(Value::Null),
+        "github" => serde_json::to_string(&anchor(&value, true)),
+        "gitlab" => serde_json::to_string(&anchor(&value, false)),
         _ => return Err(format!("Unknown diff operation: {operation}")),
-    };
-    serde_json::to_string(&result).map_err(|error| error.to_string())
+    }
+    .map_err(|error| error.to_string())
 }
 
 #[wasm_bindgen]
