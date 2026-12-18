@@ -517,7 +517,7 @@ function DiffFileView({
 }) {
   const [showSource, setShowSource] = useState(false);
   const [contextLimits, setContextLimits] = useState<Record<string, number>>({});
-  const parsed = parseUnifiedDiff(file);
+  const parsed = useMemo(() => parseUnifiedDiff(file), [file]);
   const expanded = useMemo(
     () => expandDiffContext(file, content?.oldContent, content?.newContent),
     [file, content?.oldContent, content?.newContent],

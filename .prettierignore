@@ -7,3 +7,6 @@ out/**
 coverage/**
 .vscode-test/**
 .playwright-mcp/**
+src/domain/diff/generated/
+rust/diff-core/target/
+rust/diff-core/Cargo.lock

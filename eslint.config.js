@@ -9,6 +9,7 @@ export default tseslint.config(
       'dist/**',
       'out/**',
       'webview-ui/dist/**',
+      'src/domain/diff/generated/**',
       'node_modules/**',
       'coverage/**',
       '.vscode-test/**',

@@ -1,0 +1,11 @@
+name: Set up ReviewDock Rust build
+description: Install the Rust WASM target and the matching wasm-bindgen compiler.
+runs:
+  using: composite
+  steps:
+    - name: Install Rust target and tools
+      shell: bash
+      run: |
+        rustup toolchain install stable --profile minimal --component rustfmt --component clippy --target wasm32-unknown-unknown
+        rustup default stable
+        cargo install wasm-bindgen-cli --locked --version 0.2.105

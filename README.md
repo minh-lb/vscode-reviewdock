@@ -26,3 +26,23 @@ Requires VS Code desktop **1.140.0 or newer**. Install **ReviewDock** (`minhluu.
 - **Merge:** Choose **Merge** and confirm the action.
 
 Tokens are stored in VS Code SecretStorage. Requests go directly to your provider. ReviewDock collects no telemetry. Markdown rendering supports a limited subset; available actions depend on the provider and request.
+
+## Build from source
+
+Install Node.js 24 and Rust with the WASM target, then install the compiler version
+matching the Rust core's lockfile:
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --locked --version 0.2.105
+npm ci
+npm run build
+npm test
+npm run package
+```
+
+ReviewDock bundles the Rust engine for unified diffs, unchanged context, and
+GitHub/GitLab comment positions. The VS Code extension host, provider adapters,
+SecretStorage and React UI remain in TypeScript. The packaged VSIX is platform
+independent and does not require Rust or a separate download. Restart the
+development watch command after modifying Rust code.

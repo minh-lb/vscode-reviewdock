@@ -34,6 +34,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
+      - uses: ./.github/actions/setup-rust-diff
+
       - name: Install dependencies
         run: npm ci
 
@@ -56,6 +58,7 @@ jobs:
 
       - name: Validate extension
         run: |
+          npm run build:rust
           npm run test:traceability
           npm run typecheck
           npm run lint
