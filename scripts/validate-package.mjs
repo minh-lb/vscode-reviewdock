@@ -65,7 +65,7 @@ try {
   }
 
   const unexpectedFiles = files.filter((file) =>
-    /(^|\/)(?:\.env(?:\..*)?|node_modules|test|tests|src|\.git)(?:\/|$)|\.(?:map|ts|tsx|pem|key)$|(?:^|\/)(?:package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$/i.test(
+    /(^|\/)(?:\.env(?:\..*)?|node_modules|test|tests|src|\.git)(?:\/|$)|\.(?:map|ts|tsx|rs|wasm|pem|key)$|(?:^|\/)(?:package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$/i.test(
       file,
     ),
   );

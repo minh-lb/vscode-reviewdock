@@ -6,3 +6,4 @@ coverage/
 .vscode-test/
 .agents/
 .playwright-mcp/
+src/domain/diff/generated/

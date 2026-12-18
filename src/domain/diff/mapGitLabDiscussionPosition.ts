@@ -1,3 +1,4 @@
+import { runDiff } from './rustEngine';
 import type { DiffRow } from './types';
 
 export interface GitLabDiscussionPosition {
@@ -19,14 +20,5 @@ export function mapGitLabDiscussionPosition(input: {
   startSha?: string;
   headSha?: string;
 }): GitLabDiscussionPosition | null {
-  const { row, oldPath, newPath, baseSha, startSha, headSha } = input;
-  if (!row.commentable || !oldPath || !newPath || !baseSha || !startSha || !headSha) return null;
-  const common = { provider: 'gitlab' as const, oldPath, newPath, baseSha, startSha, headSha };
-  if (row.kind === 'added' && isLine(row.newLine)) return { ...common, newLine: row.newLine };
-  if (row.kind === 'removed' && isLine(row.oldLine)) return { ...common, oldLine: row.oldLine };
-  if (row.kind === 'context' && isLine(row.oldLine) && isLine(row.newLine))
-    return { ...common, oldLine: row.oldLine, newLine: row.newLine };
-  return null;
+  return runDiff('gitlab', input);
 }
-const isLine = (line: number | undefined): line is number =>
-  Number.isSafeInteger(line) && line! > 0;

@@ -509,6 +509,6 @@ function getHtml(webview: vscode.Webview, extensionUri: vscode.Uri, contextId: s
   const css = webview.asWebviewUri(
     vscode.Uri.joinPath(extensionUri, 'webview-ui', 'dist', 'index.css'),
   );
-  const csp = `default-src 'none'; img-src ${webview.cspSource} data:; style-src ${webview.cspSource}; script-src 'nonce-${nonce}' ${webview.cspSource}; connect-src 'none'; font-src ${webview.cspSource};`;
+  const csp = `default-src 'none'; img-src ${webview.cspSource} data:; style-src ${webview.cspSource}; script-src 'nonce-${nonce}' 'wasm-unsafe-eval' ${webview.cspSource}; connect-src 'none'; font-src ${webview.cspSource};`;
   return `<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta http-equiv="Content-Security-Policy" content="${csp}"><link rel="stylesheet" href="${css}"><title>ReviewDock</title></head><body><div id="root"></div><script nonce="${nonce}">window.reviewDockContextId=${JSON.stringify(contextId)};</script><script nonce="${nonce}" src="${js}"></script></body></html>`;
 }

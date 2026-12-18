@@ -72,7 +72,8 @@
     "test:api": "npm run test:integration",
     "test:integration": "vitest run test/integration",
     "test:unit": "vitest run test/unit",
-    "test:traceability": "node scripts/check-traceability.mjs"
+    "test:traceability": "node scripts/check-traceability.mjs",
+    "build:rust": "node scripts/build-rust.mjs"
   },
   "dependencies": {
     "react": "19.3.1",

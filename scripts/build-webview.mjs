@@ -1,4 +1,7 @@
 import { build, context } from 'esbuild';
+import { buildRust } from './build-rust.mjs';
+
+buildRust();
 
 const watch = process.argv.includes('--watch');
 const options = {

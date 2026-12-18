@@ -1,5 +1,6 @@
 import * as assert from 'node:assert/strict';
 import * as vscode from 'vscode';
+import { parseUnifiedDiff } from '../../src/domain/diff';
 
 /** Entry consumed by @vscode/test-electron inside the Extension Development Host. */
 export async function run(): Promise<void> {
@@ -7,6 +8,14 @@ export async function run(): Promise<void> {
   assert.ok(extension, 'ReviewDock extension should be discoverable by publisher and package name');
   await extension.activate();
   assert.equal(extension.isActive, true);
+
+  const diff = parseUnifiedDiff({
+    path: 'src/lib.rs',
+    change: 'modified',
+    patch: '@@ -1 +1 @@\n-before\n+after 🦀\n',
+  });
+  assert.equal(diff.status, 'available');
+  assert.equal(diff.rows.at(-1)?.text, 'after 🦀');
 
   const manifest = extension.packageJSON as {
     contributes?: {
