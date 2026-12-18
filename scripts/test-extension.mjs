@@ -1,8 +1,10 @@
+import { execFileSync } from 'node:child_process';
+import { setTimeout as wait } from 'node:timers/promises';
 import { existsSync } from 'node:fs';
 import { resolve, dirname, basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { downloadAndUnzipVSCode, runTests } from '@vscode/test-electron';
+import { runTests } from '@vscode/test-electron';
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const extensionDevelopmentPath = resolve(scriptDirectory, '..');
@@ -19,6 +21,32 @@ await build({
   external: ['vscode'],
 });
 
+// The downloader may terminate its own Node process on an interrupted archive
+// stream. Run only acquisition in a retryable subprocess; never retry assertions.
+async function downloadEditor(version) {
+  const download = `
+    import { downloadAndUnzipVSCode, SilentReporter } from '@vscode/test-electron';
+    const path = await downloadAndUnzipVSCode({
+      version: process.argv[1], reporter: new SilentReporter(), timeout: 30000,
+    });
+    console.log(path);
+  `;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return execFileSync(process.execPath, ['--input-type=module', '-e', download, version], {
+        cwd: extensionDevelopmentPath,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'inherit'],
+        timeout: 180_000,
+      }).trim();
+    } catch (error) {
+      if (attempt === 3) throw error;
+      console.warn(`VS Code download interrupted (attempt ${attempt}/3); retrying.`);
+      await wait(1000 * attempt);
+    }
+  }
+}
+
 let vscodeExecutablePath;
 if (process.env.VSCODE_EXECUTABLE_PATH) {
   vscodeExecutablePath = resolve(process.env.VSCODE_EXECUTABLE_PATH);
@@ -26,7 +54,7 @@ if (process.env.VSCODE_EXECUTABLE_PATH) {
     throw new Error(`VSCODE_EXECUTABLE_PATH does not exist: ${vscodeExecutablePath}`);
   }
 } else {
-  const downloadedExecutable = await downloadAndUnzipVSCode(requestedVersion);
+  const downloadedExecutable = await downloadEditor(requestedVersion);
   vscodeExecutablePath = downloadedExecutable;
 
   // Recent macOS archives expose `Code`; older @vscode/test-electron paths end in
